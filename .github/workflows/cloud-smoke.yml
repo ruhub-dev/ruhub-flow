@@ -33,3 +33,8 @@ jobs:
           test "$status" = "401"
           status=$(curl -sS -o /tmp/ruhub-cors.json -w '%{http_code}' -H 'Origin: https://untrusted.invalid' --max-time 20 "$base/api/account")
           test "$status" = "403"
+
+      - name: End-to-end auth and projects test
+        env:
+          FLOW_API_ORIGIN: https://fmmbaxpbquiervresuva.supabase.co/functions/v1/ruhub-flow
+        run: node tests/cloud-integration.mjs
