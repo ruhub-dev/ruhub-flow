@@ -27,6 +27,12 @@ jobs:
       - run: npm run build
         env:
           FLOW_API_ORIGIN: https://fmmbaxpbquiervresuva.supabase.co/functions/v1/ruhub-flow
+      - name: Assert browser Content Security Policy allows Supabase API
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -F 'connect-src' deployment/github-pages/index.html | grep -F 'https://fmmbaxpbquiervresuva.supabase.co'
+          grep -F 'https://fmmbaxpbquiervresuva.supabase.co' outputs/github-pages/index.html
       - name: Validate deployed API without credentials
         shell: bash
         run: |
