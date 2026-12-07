@@ -1,5 +1,9 @@
 name: RUHUB Flow cloud smoke test
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cloud-smoke.yml'
   pull_request:
     paths:
       - 'supabase/**'
