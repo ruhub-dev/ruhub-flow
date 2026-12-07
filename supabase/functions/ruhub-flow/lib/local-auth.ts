@@ -25,7 +25,7 @@ async function recoveryHash(userId:string,code:string){return tokenHash(userId+'
 export async function throttle(db:any,action:string,username:string,ip:string,now=Date.now()){
  const period=action==='login'?600000:3600000,ipLimit=action==='login'?60:10,userLimit=action==='login'?10:5;
  const expires=(Math.floor(now/period)+1)*period,scope=action+':'+Math.floor(now/period),ipKey=scope+':ip:'+await tokenHash(ip),userKey=scope+':user:'+await tokenHash(username);
- const rows=await db.batch([db.prepare('DELETE FROM auth_throttle WHERE expires<?').bind(now),...([ipKey,userKey].map(key=>db.prepare('INSERT INTO auth_throttle(key,hits,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 RETURNING hits').bind(key,expires)))]);
+ const rows=await db.batch([db.prepare('DELETE FROM auth_throttle WHERE expires<?').bind(now),...([ipKey,userKey].map(key=>db.prepare('INSERT INTO auth_throttle(key,hits,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=auth_throttle.hits+1 RETURNING hits').bind(key,expires)))]);
  if(Number(rows[1].results?.[0]?.hits)>ipLimit||Number(rows[2].results?.[0]?.hits)>userLimit)throw new AuthError('Слишком много попыток. Попробуйте позже.',429,Math.ceil((expires-now)/1000));
 }
 async function session(db:any,userId:string,version:number,expectedHash:string){const token=randomToken(),expires=Date.now()+7*86400000;const result=await db.prepare('INSERT INTO account_sessions(token_hash,user_id,expires,credential_version) SELECT ?,user_id,?,version FROM local_credentials WHERE user_id=? AND version=? AND password_hash=?').bind(await tokenHash(token),expires,userId,version,expectedHash).run();if(!result.meta.changes)throw new AuthError('Вход устарел. Повторите попытку.',401);return {token,expires}}
