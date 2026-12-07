@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/cloud-smoke.yml'
+      - 'app/network.ts'
   pull_request:
     paths:
       - 'supabase/**'
@@ -54,6 +55,17 @@ jobs:
           curl -fsSi --max-time 20 "$base/api/account?config=local" \
             -H 'Origin: https://ruhub-dev.github.io' > /tmp/headers
           grep -i '^access-control-allow-origin: https://ruhub-dev.github.io' /tmp/headers
+      - name: Verify published Pages loads Cloud API bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          site="https://ruhub-dev.github.io/ruhub-flow/"
+          curl -fsSL --max-time 25 "$site" > /tmp/flow-site.html
+          grep -q '<div id="root"></div>' /tmp/flow-site.html
+          grep -oE '/ruhub-flow/assets/[^"]+\.js' /tmp/flow-site.html | head -n 1 | while read -r asset; do
+            curl -fsSL --max-time 25 "https://ruhub-dev.github.io$asset" > /tmp/flow-site.js
+            grep -q 'fmmbaxpbquiervresuva.supabase.co' /tmp/flow-site.js
+          done
       - name: End-to-end auth and projects test - manual only
         if: github.event_name == 'workflow_dispatch'
         env:
