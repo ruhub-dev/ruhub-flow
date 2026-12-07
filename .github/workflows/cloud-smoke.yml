@@ -1,0 +1,35 @@
+name: RUHUB Flow cloud smoke test
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'deployment/github-pages/**'
+      - '.github/workflows/cloud-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+        env:
+          FLOW_API_ORIGIN: https://fmmbaxpbquiervresuva.supabase.co/functions/v1/ruhub-flow
+      - name: Validate deployed API without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://fmmbaxpbquiervresuva.supabase.co/functions/v1/ruhub-flow"
+          curl -fSs --retry 3 --retry-delay 2 --max-time 20 "$base/healthz" | grep -q '"ok":true'
+          curl -fSs --retry 3 --retry-delay 2 --max-time 20 "$base/api/account?config=local" | grep -q '"configured":true'
+          status=$(curl -sS -o /tmp/ruhub-unauthorized.json -w '%{http_code}' --max-time 20 "$base/api/account")
+          test "$status" = "401"
+          status=$(curl -sS -o /tmp/ruhub-cors.json -w '%{http_code}' -H 'Origin: https://untrusted.invalid' --max-time 20 "$base/api/account")
+          test "$status" = "403"
