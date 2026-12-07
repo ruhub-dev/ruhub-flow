@@ -34,6 +34,22 @@ jobs:
           status=$(curl -sS -o /tmp/ruhub-cors.json -w '%{http_code}' -H 'Origin: https://untrusted.invalid' --max-time 20 "$base/api/account")
           test "$status" = "403"
 
+      - name: Verify browser preflight CORS
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://fmmbaxpbquiervresuva.supabase.co/functions/v1/ruhub-flow"
+          for path in /api/account /api/auth/register /api/project /api/library; do
+            curl -fsSi --max-time 20 -X OPTIONS "$base$path" \
+              -H 'Origin: https://ruhub-dev.github.io' \
+              -H 'Access-Control-Request-Method: POST' \
+              -H 'Access-Control-Request-Headers: content-type,authorization,x-flow-session' > /tmp/headers
+            grep -i '^access-control-allow-origin: https://ruhub-dev.github.io' /tmp/headers
+            grep -i '^access-control-allow-headers:.*authorization' /tmp/headers
+          done
+          curl -fsSi --max-time 20 "$base/api/account?config=local" \
+            -H 'Origin: https://ruhub-dev.github.io' > /tmp/headers
+          grep -i '^access-control-allow-origin: https://ruhub-dev.github.io' /tmp/headers
       - name: End-to-end auth and projects test - manual only
         if: github.event_name == 'workflow_dispatch'
         env:
