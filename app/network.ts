@@ -5,6 +5,10 @@ export async function jsonRequest(url:string,init:RequestInit={},timeoutMs=20000
   return {response,data};
  }catch(e){
   if(e instanceof Error&&['AbortError','TimeoutError'].includes(e.name))throw Error('Сервер отвечает слишком долго. Проверьте соединение и повторите попытку.');
+  if(e instanceof TypeError){
+   const host=(()=>{try{return new URL(url,typeof location==='undefined'?'https://ruhub-dev.github.io':location.href).host}catch{return 'API'}})();
+   throw Error('Нет соединения с сервером '+host+'. Попробуйте обновить сайт (Ctrl+F5) или открыть его в режиме инкогнито. Если ошибка повторится, проверьте доступ к Supabase.');
+  }
   throw e;
  }
 }
