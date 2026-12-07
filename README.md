@@ -1,3 +1,11 @@
+# RUHUB Flow — GitHub Pages + Supabase
+
+**Облачная версия (декабрь 2026).** Интерфейс: https://ruhub-dev.github.io/ruhub-flow/ . Сервер API: Supabase Edge Function `ruhub-flow` (проект `fmmbaxpbquiervresuva`, Frankfurt), PostgreSQL. Компьютер и Cloudflare Tunnel для облачной версии не нужны. Старая Windows-версия сохранена как отдельный вариант, но инструкция ниже описывает прежнюю архитектуру.
+
+Вся серверная логика перенесена в `supabase/functions/ruhub-flow/`, SQL-схема — в `supabase/migrations/`. Аккаунты, совместные проекты и шаблоны находятся в Supabase, ключи БД не публикуются. Перед обновлениями API запускать проверки из `.github/workflows/cloud-smoke.yml`. Технический план и история: [docs/SUPABASE_MIGRATION_RU.md](docs/SUPABASE_MIGRATION_RU.md).
+
+---
+
 # RUHUB Flow — размещение на GitHub Pages
 
 Готовая сборка интерфейса RUHUB Flow 1.9. Совместное редактирование, библиотека Blackmagic, цвета кабелей и ручная форма линий сохранены.

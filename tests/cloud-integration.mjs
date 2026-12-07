@@ -1,0 +1,46 @@
+// Integration smoke test for a temporary account. Runs on GitHub Actions, never log tokens.
+import {randomBytes} from 'node:crypto';
+import assert from 'node:assert/strict';
+const API=process.env.FLOW_API_ORIGIN;
+if(!API?.startsWith('https://'))throw Error('Missing FLOW_API_ORIGIN');
+const suffix=randomBytes(6).toString('hex');
+const username='flow-ci-'+suffix;
+const password=randomBytes(20).toString('hex')+'A';
+async function call(path,method='GET',body,headers={},expected=200){
+ const response=await fetch(API+path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(60000)});
+ const data=await response.json().catch(()=>({}));
+ if(response.status!==expected)throw Error(method+' '+path.split('?')[0]+' => '+response.status+' expected '+expected+' error: '+(data.error||'unknown'));
+ return data;
+}
+const registered=await call('/api/auth/register','POST',{username,password,name:'RUHUB CI Test'});
+assert.ok(registered.token);
+assert.ok(registered.recovery);
+const bearer={'Authorization':'Bearer '+registered.token};
+const dashboard=await call('/api/account','GET',undefined,bearer);
+assert.equal(dashboard.user.username,username);
+const created=await call('/api/account','POST',{action:'create',document:{title:'RUHUB smoke '+suffix,nodes:{},edges:{}}},bearer);
+assert.ok(created.project.id);
+const projectId=created.project.id,ownerKey=created.project.key;
+const link='/api/project?id='+encodeURIComponent(projectId);
+const projectHeaders={'Authorization':'Bearer '+ownerKey,'X-Flow-Session':'Bearer '+registered.token};
+const initial=await call(link,'GET',undefined,projectHeaders);
+assert.equal(initial.revision,0);
+const edit=await call(link,'POST',{ops:[{kind:'title',value:'RUHUB smoke updated '+suffix}],name:'CI'},projectHeaders);
+assert.equal(edit.revision,1);
+const revision=await call(link,'POST',{action:'history'},projectHeaders);
+assert.equal(revision[0].revision,1);
+const shared=await call(link,'POST',{action:'share'},projectHeaders);
+assert.ok(shared.editor&&shared.viewer);
+const viewerHeaders={'Authorization':'Bearer '+shared.viewer,'X-Flow-Session':'Bearer '+registered.token};
+const viewer=await call(link,'GET',undefined,viewerHeaders);
+assert.equal(viewer.role,'viewer');
+await call(link,'POST',{ops:[{kind:'title',value:'Forbidden'}]},viewerHeaders,403);
+const library=await call('/api/library','GET',undefined,bearer);
+assert.ok(Array.isArray(library.items));
+const device=await call('/api/library','POST',{action:'create',project:projectId,key:ownerKey,template:{brand:'RUHUB CI',model:'Smoke '+suffix,group:'Тесты',ports:[{id:'p1',label:'SDI',type:'SDI',dir:'in'}]}},bearer);
+assert.ok(device.id);
+const secondLogin=await call('/api/auth/login','POST',{username,password});
+assert.ok(secondLogin.token);
+const logout=await call('/api/account','POST',{action:'logout'},{'Authorization':'Bearer '+secondLogin.token});
+assert.equal(logout.ok,true);
+console.log('Cloud integration succeeded: auth, project revisions, sharing, permissions, library, logout.');
