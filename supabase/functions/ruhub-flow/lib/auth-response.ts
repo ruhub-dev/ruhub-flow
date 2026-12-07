@@ -11,6 +11,6 @@ export async function authResponse(req:Request,db:any,configured:string,action:'
   let body:any;try{body=JSON.parse(raw)}catch{throw new AuthError('Неверный запрос')}
   const data=await localAuth(action,body,db,req.headers.get('CF-Connecting-IP')||'unknown');
   result=Response.json(data,{headers:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
- }catch(e){const known=e instanceof AuthError;result=Response.json({error:known?e.message:'Не удалось выполнить вход. Повторите позже.'},{status:known?e.status:503,headers:{'Cache-Control':'no-store',...(known&&e.retryAfter?{'Retry-After':String(e.retryAfter)}:{})}})}
+ }catch(e){if(!(e instanceof AuthError))console.error('RUHUB auth backend failure',e instanceof Error?e.name:'unknown',String((e as any)?.code||''),e instanceof Error?e.message.slice(0,160):'');const known=e instanceof AuthError;result=Response.json({error:known?e.message:'Не удалось выполнить вход. Повторите позже.'},{status:known?e.status:503,headers:{'Cache-Control':'no-store',...(known&&e.retryAfter?{'Retry-After':String(e.retryAfter)}:{})}})}
  return corsResponse(req,result,configured);
 }
