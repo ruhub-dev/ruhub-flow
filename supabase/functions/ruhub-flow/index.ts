@@ -15,9 +15,10 @@ Deno.serve(async req=>{
  if(origin&&origin!==FRONTEND)return fail(403,'Недопустимый источник запроса');
  if(!['GET','POST'].includes(req.method))return corsResponse(req,fail(405,'Метод недоступен'),FRONTEND);
  const original=new URL(req.url);
- const prefix='/functions/v1/ruhub-flow';
- if(!original.pathname.startsWith(prefix))return corsResponse(req,fail(404,'Адрес не найден'),FRONTEND);
- const path=original.pathname.slice(prefix.length);
+ // The Edge gateway may pass either the external URL or a route-relative URL.
+ const prefix='/ruhub-flow';
+ const index=original.pathname.lastIndexOf(prefix);
+ const path=index>=0?original.pathname.slice(index+prefix.length):original.pathname;
  if(path==='/healthz')return corsResponse(req,Response.json({ok:true,service:'ruhub-flow-supabase'}),FRONTEND);
  if(!path.startsWith('/api/'))return corsResponse(req,fail(404,'Адрес не найден'),FRONTEND);
  try{
